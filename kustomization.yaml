@@ -1,0 +1,18 @@
+namespace: lab14
+resources:
+  - k8s/namespace.yaml
+  - k8s/app.yaml
+  - k8s/servicemonitor.yaml
+  - k8s/rules.yaml
+  - k8s/alert-sink.yaml
+
+configMapGenerator:
+  - name: alert-sink
+    files: [monitoring/receiver.py]
+  - name: lab14-dashboard
+    files: [dashboards/lab14.json]
+    options:
+      labels:
+        grafana_dashboard: "1"      # the Grafana sidecar loads every ConfigMap with this label
+generatorOptions:
+  disableNameSuffixHash: true

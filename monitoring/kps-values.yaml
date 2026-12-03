@@ -1,0 +1,46 @@
+# kube-prometheus-stack on k3d — values for practice 14
+grafana:
+  adminPassword: ""                      # empty → the chart generates one into a Secret
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      url: http://loki.monitoring:3100
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    retention: 7d
+    retentionSize: 2GB                   # whichever comes first
+
+alertmanager:
+  config:
+    route:
+      receiver: webhook
+      group_by: [alertname, namespace]
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 1h
+      routes:
+        - receiver: "null"               # the always-firing "is the pipeline alive" alert
+          matchers: [alertname = "Watchdog"]
+    receivers:
+      - name: "null"
+      - name: webhook
+        webhook_configs:
+          - url: http://alert-sink.lab14.svc:8080/
+            send_resolved: true
+    inhibit_rules:
+      - source_matchers: [alertname = "AppDown"]
+        target_matchers: [alertname =~ "HighErrorRate|HighLatencyP95"]
+
+# k3s runs these inside one process; nothing to scrape → they'd alert "down" forever
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeEtcd:
+  enabled: false

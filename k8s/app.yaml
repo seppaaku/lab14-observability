@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lab14-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: lab14-app }
+  template:
+    metadata:
+      labels: { app: lab14-app }
+    spec:
+      containers:
+        - name: app
+          image: lab14-app:1.0.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: APP_VERSION, value: "1.0.0" }
+          ports:
+            - { name: http, containerPort: 8000 }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lab14-app
+  labels: { app: lab14-app }        # the ServiceMonitor selects THIS label
+spec:
+  selector: { app: lab14-app }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: lab14-app
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: lab14.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: lab14-app, port: { name: http } }

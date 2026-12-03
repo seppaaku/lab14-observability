@@ -1,0 +1,32 @@
+# A stand-in for Slack/Telegram: prints every notification from Alertmanager
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alert-sink
+spec:
+  selector:
+    matchLabels: { app: alert-sink }
+  template:
+    metadata:
+      labels: { app: alert-sink }
+    spec:
+      containers:
+        - name: sink
+          image: python:3.12-slim
+          command: ["python", "-u", "/sink/receiver.py"]
+          ports:
+            - { name: http, containerPort: 8080 }
+          volumeMounts:
+            - { name: code, mountPath: /sink }
+      volumes:
+        - name: code
+          configMap: { name: alert-sink }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alert-sink
+spec:
+  selector: { app: alert-sink }
+  ports:
+    - { name: http, port: 8080, targetPort: http }

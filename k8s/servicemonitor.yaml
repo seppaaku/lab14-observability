@@ -1,0 +1,13 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: lab14-app
+  labels:
+    release: monitoring             # kube-prometheus-stack only picks up this label
+spec:
+  selector:
+    matchLabels: { app: lab14-app } # → Services with this label …
+  endpoints:
+    - port: http                    # … their port named "http" …
+      path: /metrics                # … at this path
+      interval: 15s
